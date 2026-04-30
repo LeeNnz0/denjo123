@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Counter App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body class="min-h-full bg-gradient-to-br from-purple-50 to-blue-100 p-4">
+    <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Site Counter Checker</h1>
+            <p class="text-gray-600">I-check kung tama ba yung manual count mo!</p>
+            
+            <div class="mt-6 p-4 bg-green-50 border-2 border-green-200 rounded-lg max-w-2xl mx-auto">
+                <h3 class="text-lg font-bold text-green-800 mb-2">Ganito lang:</h3>
+                <div class="text-left text-green-700">
+                    <p><strong>Step 1:</strong> I-paste mo yung manual count mo (PARKLINKS SOUTH	3)</p>
+                    <p><strong>Step 2:</strong> I-paste mo yung list ng sites (PARKLINKS SOUTH, BPI HQ, etc.)</p>
+                    <p><strong>Result:</strong> Makikita mo kung tama ba yung bilang mo!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 1: Expected Items Input -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex items-center mb-4">
+                <div class="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold mr-3">1</div>
+                <h2 class="text-xl font-bold text-gray-800">Items na dapat meron (I-type mo dito)</h2>
+            </div>
+            <label for="expectedItems" class="block text-lg font-semibold text-gray-700 mb-3">
+                I-paste mo dito yung MANUAL BILANG mo per site:
+            </label>
+            <textarea 
+                id="expectedItems" 
+                placeholder="I-paste mo dito yung manual count mo:&#10;&#10;PARKLINKS SOUTH	3&#10;VERGE	6&#10;CENTRALIS	4&#10;PCT SOUTH	7&#10;SOUTH POINT	2&#10;ARCA PIE MALL	11&#10;BPI HQ	16"
+                class="w-full h-32 p-4 border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:outline-none resize-none text-sm"
+                oninput="checkItems()"
+            ></textarea>
+            <div class="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p class="text-blue-800 text-sm">
+                    <strong>Yung manual count mo lang!</strong> Copy-paste mo lang yung list mo na may numbers.
+                </p>
+            </div>
+
+        </div>
+
+        <!-- Step 2: Actual Items Input -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="flex items-center mb-4">
+                <div class="w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center font-bold mr-3">2</div>
+                <h2 class="text-xl font-bold text-gray-800">Items na meron ka (I-paste mo dito)</h2>
+            </div>
+            <label for="textInput" class="block text-lg font-semibold text-gray-700 mb-3">
+                I-paste mo dito yung LIST NG MGA SITES mo:
+            </label>
+            <textarea 
+                id="textInput" 
+                placeholder="I-paste mo dito yung list ng sites mo:&#10;&#10;ARCA PIE MALL&#10;ARBORLANES&#10;ARBORLANES&#10;VERGE&#10;CENTRALIS&#10;PARKLINKS SOUTH BPO&#10;ARBORLANES&#10;ARBORLANES&#10;BPI HQ&#10;PARKLINKS SOUTH&#10;VERGE&#10;..."
+                class="w-full h-40 p-4 border-2 border-gray-300 rounded-lg focus:border-green-500 focus:outline-none resize-none text-sm"
+                oninput="countText()"
+            ></textarea>
+            <div class="flex gap-3 mt-4">
+                <button onclick="clearText()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                    Clear Text
+                </button>
+                <button onclick="pasteFromClipboard()" class="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium transition-colors">
+                    Paste from Clipboard
+                </button>
+            </div>
+        </div>
+
+
+
+        <!-- Item Frequency Counter -->
+        <div class="mt-8 bg-white rounded-xl shadow-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">Site Count (Bawat Site)</h3>
+                <div class="text-center">
+                    <div class="text-3xl font-bold text-blue-600" id="total-items">0</div>
+                    <div class="text-sm text-gray-500">Total Sites</div>
+                </div>
+            </div>
+            <div id="item-frequency" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <p class="text-gray-500 text-center col-span-full">I-paste mo yung list ng sites para makita ang bilang ng bawat site</p>
+            </div>
+        </div>
+
+        <!-- Item Checker Section -->
+        <div class="mt-6 bg-white rounded-xl shadow-lg p-6">
+            <div class="flex items-center mb-4">
+                <div class="w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center font-bold mr-3">3</div>
+                <h3 class="text-2xl font-bold text-gray-800">Site Count Checker Results</h3>
+            </div>
+            
+            <!-- Checker Results -->
+            <div id="checker-results">
+                <p class="text-gray-500 text-center">I-paste mo muna yung manual count mo sa Step 1 at yung list ng sites sa Step 2</p>
+            </div>
+        </div>
+
+
+    </div>
+
+    <script>
+        function countText() {
+            const text = document.getElementById('textInput').value;
+            
+            // Item frequency count
+            countItemFrequency(text);
+            
+            // Check items after counting
+            checkItems();
+        }
+
+        function countItemFrequency(text) {
+            const frequencyContainer = document.getElementById('item-frequency');
+            const totalItemsElement = document.getElementById('total-items');
+            
+            if (text.trim() === '') {
+                frequencyContainer.innerHTML = '<p class="text-gray-500 text-center col-span-full">I-paste mo yung text para makita ang bilang ng bawat item</p>';
+                totalItemsElement.textContent = '0';
+                return;
+            }
+            
+            // Split text into lines and filter out empty lines
+            const lines = text.split('\n').map(line => line.trim()).filter(line => line !== '');
+            
+            // Count frequency of each item
+            const frequency = {};
+            lines.forEach(line => {
+                if (line in frequency) {
+                    frequency[line]++;
+                } else {
+                    frequency[line] = 1;
+                }
+            });
+            
+            // Calculate total items
+            const totalItems = lines.length;
+            totalItemsElement.textContent = totalItems.toLocaleString();
+            
+            // Sort by frequency (highest first), then alphabetically
+            const sortedItems = Object.entries(frequency).sort((a, b) => {
+                if (b[1] !== a[1]) {
+                    return b[1] - a[1]; // Sort by count (descending)
+                }
+                return a[0].localeCompare(b[0]); // Sort alphabetically
+            });
+            
+            // Generate HTML for frequency display
+            let html = '';
+            sortedItems.forEach(([item, count]) => {
+                const colors = [
+                    'bg-blue-50 border-blue-200 text-blue-800',
+                    'bg-green-50 border-green-200 text-green-800',
+                    'bg-purple-50 border-purple-200 text-purple-800',
+                    'bg-orange-50 border-orange-200 text-orange-800',
+                    'bg-red-50 border-red-200 text-red-800',
+                    'bg-indigo-50 border-indigo-200 text-indigo-800',
+                    'bg-pink-50 border-pink-200 text-pink-800',
+                    'bg-yellow-50 border-yellow-200 text-yellow-800'
+                ];
+                const colorClass = colors[Math.abs(item.split('').reduce((a, b) => a + b.charCodeAt(0), 0)) % colors.length];
+                
+                html += `
+                    <div class="p-3 border-2 rounded-lg ${colorClass}">
+                        <div class="font-semibold text-sm mb-1">${item}</div>
+                        <div class="text-2xl font-bold">${count}</div>
+                        <div class="text-xs opacity-75">${count === 1 ? 'time' : 'times'}</div>
+                    </div>
+                `;
+            });
+            
+            frequencyContainer.innerHTML = html;
+        }
+
+        function clearText() {
+            document.getElementById('textInput').value = '';
+            countText();
+        }
+
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('textInput').value = text;
+                countText();
+            } catch (err) {
+                alert('Hindi ma-access ang clipboard. I-paste mo na lang manually ang text.');
+            }
+        }
+
+        function checkItems() {
+            const expectedItemsText = document.getElementById('expectedItems').value;
+            const minCount = 1; // Always check for at least 1 occurrence
+            const checkerResults = document.getElementById('checker-results');
+            
+            // Get current frequency data from the main text
+            const text = document.getElementById('textInput').value;
+            const lines = text.split('\n').map(line => line.trim()).filter(line => line !== '');
+            
+            const frequency = {};
+            lines.forEach(line => {
+                if (line in frequency) {
+                    frequency[line]++;
+                } else {
+                    frequency[line] = 1;
+                }
+            });
+            
+            // If no expected items specified, show all detected items with their status
+            if (expectedItemsText.trim() === '') {
+                if (Object.keys(frequency).length === 0) {
+                    checkerResults.innerHTML = '<p class="text-gray-500 text-center">I-paste mo yung text sa taas para makita ang lahat ng items</p>';
+                    return;
+                }
+                
+                // Show all detected items
+                let html = `
+                    <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                        <p class="text-blue-800 font-medium">Nandito lahat ng items na nakita ko sa text mo. I-check kung tama ba ang bilang:</p>
+                    </div>
+                `;
+                
+                const sortedItems = Object.entries(frequency).sort((a, b) => {
+                    if (b[1] !== a[1]) {
+                        return b[1] - a[1]; // Sort by count (descending)
+                    }
+                    return a[0].localeCompare(b[0]); // Sort alphabetically
+                });
+                
+                const sufficientItems = [];
+                const insufficientItems = [];
+                
+                sortedItems.forEach(([item, count]) => {
+                    if (count >= minCount) {
+                        sufficientItems.push({ item, current: count });
+                    } else {
+                        insufficientItems.push({ item, current: count, needed: minCount - count });
+                    }
+                });
+                
+                // Show insufficient items first
+                if (insufficientItems.length > 0) {
+                    html += `
+                        <div class="mb-6">
+                            <h4 class="text-lg font-bold text-orange-600 mb-3">⚠️ Kulang pa ang bilang (${insufficientItems.length})</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    `;
+                    insufficientItems.forEach(({ item, current, needed }) => {
+                        html += `
+                            <div class="p-3 bg-orange-50 border-2 border-orange-200 rounded-lg">
+                                <div class="font-semibold text-orange-800">${item}</div>
+                                <div class="text-sm text-orange-600">Current: ${current} - Need ${needed} more</div>
+                            </div>
+                        `;
+                    });
+                    html += '</div></div>';
+                }
+                
+                // Only show complete items count in summary, not individual complete items
+                // (Removed the complete items display section for auto-detect mode)
+                
+                // Summary for auto-detected items
+                const totalItems = Object.keys(frequency).length;
+                const completionPercentage = totalItems > 0 ? Math.round((sufficientItems.length / totalItems) * 100) : 0;
+                
+                html += `
+                    <div class="p-4 bg-gray-50 rounded-lg border-2 border-gray-200">
+                        <h4 class="text-lg font-bold text-gray-800 mb-2">Summary</h4>
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-blue-600">${totalItems}</div>
+                                <div class="text-sm text-gray-600">Total Items</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-green-600">${sufficientItems.length}</div>
+                                <div class="text-sm text-gray-600">Sufficient</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-orange-600">${insufficientItems.length}</div>
+                                <div class="text-sm text-gray-600">Insufficient</div>
+                            </div>
+                        </div>
+                        <div class="mt-4 text-center">
+                            <div class="text-3xl font-bold ${completionPercentage === 100 ? 'text-green-600' : 'text-orange-600'}">${completionPercentage}%</div>
+                            <div class="text-sm text-gray-600">Items with Sufficient Count</div>
+                        </div>
+                    </div>
+                `;
+                
+                checkerResults.innerHTML = html;
+                return;
+            }
+            
+            // Parse expected items with counts (format: "ITEM NAME [TAB] COUNT")
+            const expectedItemsData = [];
+            const expectedItemLines = expectedItemsText.split('\n')
+                .map(line => line.trim())
+                .filter(line => line !== '');
+            
+            expectedItemLines.forEach(line => {
+                if (line.includes('\t')) {
+                    // Tab-separated format
+                    const [itemName, countStr] = line.split('\t').map(part => part.trim());
+                    const expectedCount = parseInt(countStr) || 1;
+                    expectedItemsData.push({ item: itemName, expectedCount });
+                } else if (line.includes('=')) {
+                    // Equals format (fallback)
+                    const [itemName, countStr] = line.split('=').map(part => part.trim());
+                    const expectedCount = parseInt(countStr) || 1;
+                    expectedItemsData.push({ item: itemName, expectedCount });
+                } else {
+                    // Try to parse space-separated if it ends with a number
+                    const parts = line.trim().split(/\s+/);
+                    const lastPart = parts[parts.length - 1];
+                    if (!isNaN(parseInt(lastPart))) {
+                        const expectedCount = parseInt(lastPart);
+                        const itemName = parts.slice(0, -1).join(' ');
+                        expectedItemsData.push({ item: itemName, expectedCount });
+                    } else {
+                        // Fallback for items without count (assume 1)
+                        expectedItemsData.push({ item: line, expectedCount: 1 });
+                    }
+                }
+            });
+            
+            // Check each expected item
+            const missingItems = [];
+            const insufficientItems = [];
+            const excessItems = [];
+            const exactItems = [];
+            
+            expectedItemsData.forEach(({ item, expectedCount }) => {
+                // First try exact match
+                let currentCount = frequency[item] || 0;
+                let matchedItem = item;
+                
+                // If no exact match, try partial matching
+                if (currentCount === 0) {
+                    const itemLower = item.toLowerCase();
+                    
+                    // Look for partial matches in the frequency data
+                    for (const [actualItem, count] of Object.entries(frequency)) {
+                        const actualItemLower = actualItem.toLowerCase();
+                        
+                        // Check if either contains the other (partial match)
+                        if (itemLower.includes(actualItemLower) || actualItemLower.includes(itemLower)) {
+                            currentCount += count;
+                            matchedItem = actualItem; // Show what was actually found
+                        }
+                    }
+                }
+                
+                if (currentCount === 0) {
+                    missingItems.push({ item, current: 0, expected: expectedCount, needed: expectedCount });
+                } else if (currentCount < expectedCount) {
+                    insufficientItems.push({ item: `${item} (found as: ${matchedItem})`, current: currentCount, expected: expectedCount, needed: expectedCount - currentCount });
+                } else if (currentCount > expectedCount) {
+                    excessItems.push({ item: `${item} (found as: ${matchedItem})`, current: currentCount, expected: expectedCount, excess: currentCount - expectedCount });
+                } else {
+                    exactItems.push({ item: `${item} (found as: ${matchedItem})`, current: currentCount, expected: expectedCount });
+                }
+            });
+            
+            // Generate results HTML for expected items
+            let html = '';
+            
+            // Missing items
+            if (missingItems.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h4 class="text-lg font-bold text-red-600 mb-3">❌ WALA SA LIST MO (${missingItems.length})</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                `;
+                missingItems.forEach(({ item, expected, needed }) => {
+                    html += `
+                        <div class="p-3 bg-red-50 border-2 border-red-200 rounded-lg">
+                            <div class="font-semibold text-red-800">${item}</div>
+                            <div class="text-sm text-red-600">❌ PROBLEMA: WALA SA LIST MO</div>
+                            <div class="text-xs text-red-500 mt-1">Expected: ${expected} | Actual: 0</div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            // Insufficient items
+            if (insufficientItems.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h4 class="text-lg font-bold text-orange-600 mb-3">⚠️ KULANG ANG BILANG (${insufficientItems.length})</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                `;
+                insufficientItems.forEach(({ item, current, expected, needed }) => {
+                    html += `
+                        <div class="p-3 bg-orange-50 border-2 border-orange-200 rounded-lg">
+                            <div class="font-semibold text-orange-800">${item}</div>
+                            <div class="text-sm text-orange-600">⚠️ PROBLEMA: KULANG ANG BILANG</div>
+                            <div class="text-xs text-orange-500 mt-1">Expected: ${expected} | Actual: ${current} | Kulang: ${needed}</div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            // Excess items
+            if (excessItems.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h4 class="text-lg font-bold text-yellow-600 mb-3">⚠️ SOBRA ANG BILANG (${excessItems.length})</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                `;
+                excessItems.forEach(({ item, current, expected, excess }) => {
+                    html += `
+                        <div class="p-3 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
+                            <div class="font-semibold text-yellow-800">${item}</div>
+                            <div class="text-sm text-yellow-600">⚠️ PROBLEMA: SOBRA ANG BILANG</div>
+                            <div class="text-xs text-yellow-500 mt-1">Expected: ${expected} | Actual: ${current} | Sobra: ${excess}</div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            // Show correct items
+            if (exactItems.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h4 class="text-lg font-bold text-green-600 mb-3">✅ TAMA ANG BILANG (${exactItems.length})</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                `;
+                exactItems.forEach(({ item, current, expected }) => {
+                    html += `
+                        <div class="p-3 bg-green-50 border-2 border-green-200 rounded-lg">
+                            <div class="font-semibold text-green-800">${item}</div>
+                            <div class="text-sm text-green-600">✅ TAMA! Perfect match</div>
+                            <div class="text-xs text-green-500 mt-1">Expected: ${expected} | Actual: ${current}</div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            // Only show complete items count in summary, not the individual items
+            // (Removed the complete items display section)
+            
+            // Find extra items in the list that are not in expected items
+            const expectedItemNames = expectedItemsData.map(item => item.item.toLowerCase());
+            const extraItems = [];
+            
+            Object.entries(frequency).forEach(([actualItem, actualCount]) => {
+                const actualItemLower = actualItem.toLowerCase();
+                
+                // Check if this item is not in the expected list (no exact or partial match)
+                let isExpected = false;
+                
+                for (const expectedName of expectedItemNames) {
+                    if (expectedName.includes(actualItemLower) || actualItemLower.includes(expectedName)) {
+                        isExpected = true;
+                        break;
+                    }
+                }
+                
+                if (!isExpected) {
+                    extraItems.push({ item: actualItem, count: actualCount });
+                }
+            });
+            
+            // Show extra items (items in list but not in expected)
+            if (extraItems.length > 0) {
+                html += `
+                    <div class="mb-6">
+                        <h4 class="text-lg font-bold text-purple-600 mb-3">🔍 SOBRA SA LISTAHAN MO (${extraItems.length})</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                `;
+                extraItems.forEach(({ item, count }) => {
+                    html += `
+                        <div class="p-3 bg-purple-50 border-2 border-purple-200 rounded-lg">
+                            <div class="font-semibold text-purple-800">${item}</div>
+                            <div class="text-sm text-purple-600">🔍 HINDI MO NABILANG ITO</div>
+                            <div class="text-xs text-purple-500 mt-1">Nakita ko: ${count} ${count === 1 ? 'beses' : 'beses'}</div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
+            }
+            
+            // Summary
+            const totalExpected = expectedItemsData.length;
+            const totalExact = exactItems.length;
+            const completionPercentage = totalExpected > 0 ? Math.round((totalExact / totalExpected) * 100) : 0;
+            
+            // Calculate total counts
+            const yourTotalCount = expectedItemsData.reduce((sum, item) => sum + item.expectedCount, 0);
+            const appTotalCount = lines.length;
+            const countDifference = appTotalCount - yourTotalCount;
+            
+            html += `
+                <div class="p-4 bg-gray-50 rounded-lg border-2 border-gray-200">
+                    <h4 class="text-lg font-bold text-gray-800 mb-4">Summary</h4>
+                    
+                    <!-- Total Count Comparison -->
+                    <div class="mb-6 p-4 ${countDifference === 0 ? 'bg-green-50 border-green-200' : 'bg-orange-50 border-orange-200'} border-2 rounded-lg">
+                        <h5 class="text-lg font-bold ${countDifference === 0 ? 'text-green-800' : 'text-orange-800'} mb-2">TOTAL COUNT COMPARISON</h5>
+                        <div class="grid grid-cols-3 gap-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-blue-600">${yourTotalCount}</div>
+                                <div class="text-sm text-gray-600">YUNG BILANG MO</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-purple-600">${appTotalCount}</div>
+                                <div class="text-sm text-gray-600">SA BILANG KO</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold ${countDifference === 0 ? 'text-green-600' : countDifference > 0 ? 'text-orange-600' : 'text-red-600'}">${countDifference > 0 ? '+' : ''}${countDifference}</div>
+                                <div class="text-sm text-gray-600">${countDifference === 0 ? 'TAMA!' : countDifference > 0 ? 'SOBRA SA LIST' : 'KULANG SA LIST'}</div>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-center">
+                            <div class="text-lg font-bold ${countDifference === 0 ? 'text-green-600' : 'text-orange-600'}">
+                                ${countDifference === 0 ? '✅ TAMA ANG TOTAL COUNT!' : countDifference > 0 ? '⚠️ MAY SOBRA SA LIST MO' : '⚠️ MAY KULANG SA LIST MO'}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 md:grid-cols-6 gap-4 text-center">
+                        <div>
+                            <div class="text-2xl font-bold text-blue-600">${totalExpected}</div>
+                            <div class="text-sm text-gray-600">Expected</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-green-600">${totalExact}</div>
+                            <div class="text-sm text-gray-600">Exact Match</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-orange-600">${insufficientItems.length}</div>
+                            <div class="text-sm text-gray-600">Kulang</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-yellow-600">${excessItems.length}</div>
+                            <div class="text-sm text-gray-600">Sobra</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-red-600">${missingItems.length}</div>
+                            <div class="text-sm text-gray-600">Missing</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-purple-600">${extraItems.length}</div>
+                            <div class="text-sm text-gray-600">Hindi Nabilang</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <div class="text-3xl font-bold ${completionPercentage === 100 ? 'text-green-600' : 'text-orange-600'}">${completionPercentage}%</div>
+                        <div class="text-sm text-gray-600">Exact Match Rate</div>
+                    </div>
+                </div>
+            `;
+            
+            checkerResults.innerHTML = html;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            countText();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98bd8f74e60c84af',t:'MTc2MDAwOTU3OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
